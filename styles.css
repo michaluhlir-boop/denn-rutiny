@@ -81,9 +81,7 @@ h1 {
 }
 
 .ghost-button,
-.date-step,
-.bottom-nav button,
-.moon-refresh {
+.date-step {
   border-radius: 8px;
   background: var(--surface);
   color: var(--accent-strong);
@@ -317,10 +315,6 @@ h1 {
   border-color: rgba(40, 121, 110, 0.26);
 }
 
-.moon-refresh {
-  padding: 0 14px;
-}
-
 .inline-nav {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -332,6 +326,133 @@ h1 {
   cursor: not-allowed;
   background: #d8d1c5;
   color: #817a70;
+}
+
+.section-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section-title-row h2 {
+  margin-top: 2px;
+  font-size: 1.18rem;
+}
+
+.report-panel {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.report-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.report-actions button {
+  min-height: 40px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--accent-strong);
+  font-size: 0.9rem;
+  font-weight: 850;
+}
+
+.report-actions button.is-active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.report-content {
+  display: grid;
+  gap: 12px;
+}
+
+.report-group {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.report-group h3 {
+  font-size: 1rem;
+  text-transform: capitalize;
+}
+
+.report-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.report-row strong {
+  color: var(--ink);
+  text-align: right;
+}
+
+.range-details summary {
+  color: var(--accent-strong);
+  cursor: pointer;
+  font-weight: 900;
+}
+
+.range-day {
+  display: grid;
+  gap: 7px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.range-day h3 {
+  font-size: 0.95rem;
+}
+
+.range-empty {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.chart-list {
+  display: grid;
+  gap: 9px;
+}
+
+.chart-row {
+  display: grid;
+  gap: 5px;
+}
+
+.chart-row header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.chart-track {
+  overflow: hidden;
+  height: 10px;
+  border-radius: 999px;
+  background: #e9e1d4;
+}
+
+.chart-track span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--gold));
 }
 
 .backup-panel {
@@ -379,34 +500,6 @@ h1 {
   height: 1px;
   opacity: 0;
   pointer-events: none;
-}
-
-.bottom-nav {
-  position: fixed;
-  right: max(16px, calc((100vw - 520px) / 2 + 16px));
-  bottom: 16px;
-  left: max(16px, calc((100vw - 520px) / 2 + 16px));
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  padding: 10px;
-  border: 1px solid rgba(221, 213, 199, 0.78);
-  border-radius: 8px;
-  background: rgba(255, 253, 248, 0.9);
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(14px);
-}
-
-.bottom-nav button {
-  background: var(--accent);
-  color: #fff;
-}
-
-.bottom-nav button:disabled {
-  cursor: not-allowed;
-  background: #d8d1c5;
-  color: #817a70;
-  box-shadow: none;
 }
 
 @media (min-width: 560px) {

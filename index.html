@@ -60,6 +60,24 @@
         <button id="inlineNextCategoryButton" type="button">Další</button>
       </nav>
 
+      <section class="report-panel" aria-label="Přehled záznamů">
+        <div class="section-title-row">
+          <div>
+            <p class="eyebrow">Přehled</p>
+            <h2>Data a grafy</h2>
+          </div>
+        </div>
+        <div class="report-actions" id="reportActions">
+          <button type="button" data-range="day">Den</button>
+          <button type="button" data-range="5">5 dní</button>
+          <button type="button" data-range="10">10 dní</button>
+          <button type="button" data-range="30">30 dní</button>
+          <button type="button" data-range="120">120 dní</button>
+          <button type="button" data-range="365">365 dní</button>
+        </div>
+        <div class="report-content" id="reportContent"></div>
+      </section>
+
       <section class="backup-panel" aria-label="Záloha dat">
         <div>
           <h2>Záloha</h2>
@@ -72,10 +90,6 @@
         </div>
       </section>
 
-      <nav class="bottom-nav" aria-label="Navigace kategorií">
-        <button id="previousCategoryButton" type="button">Předchozí</button>
-        <button id="nextCategoryButton" type="button">Další</button>
-      </nav>
     </main>
 
     <template id="routineTemplate">
@@ -94,7 +108,6 @@
           <h3>Fáze měsíce</h3>
           <p id="moonDescription">Načítám data o Měsíci.</p>
         </div>
-        <button class="moon-refresh" type="button">Načíst</button>
       </article>
     </template>
 

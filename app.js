@@ -1,6 +1,7 @@
 const STORAGE_KEY = "daily-routine-entries-v2";
 const CATEGORY_KEY = "daily-routine-active-category-v1";
 const memoryStorage = {};
+const CATEGORY_ORDER = ["praxe", "fyzické cvičení", "životospráva", "vnější vlivy", "hodnocení"];
 
 const ROUTINES = [
   { id: "meditace", category: "praxe", name: "meditace", options: ["0 minut", "30 minut", "45 minut", "60 minut"] },
@@ -26,7 +27,9 @@ const ROUTINES = [
   { id: "beh", category: "fyzické cvičení", name: "běh", options: ["0 km", "2 km", "4 km", "6 km"] },
 ];
 
-const CATEGORIES = [...new Set(ROUTINES.map((routine) => routine.category))];
+const CATEGORIES = CATEGORY_ORDER.filter((category) =>
+  ROUTINES.some((routine) => routine.category === category),
+);
 const TOTAL_ROUTINES = ROUTINES.length;
 
 const elements = {
@@ -44,10 +47,10 @@ const elements = {
   categoryProgressBar: document.querySelector("#categoryProgressBar"),
   categoryTitle: document.querySelector("#categoryTitle"),
   routineList: document.querySelector("#routineList"),
-  previousCategoryButton: document.querySelector("#previousCategoryButton"),
-  nextCategoryButton: document.querySelector("#nextCategoryButton"),
   inlinePreviousCategoryButton: document.querySelector("#inlinePreviousCategoryButton"),
   inlineNextCategoryButton: document.querySelector("#inlineNextCategoryButton"),
+  reportActions: document.querySelector("#reportActions"),
+  reportContent: document.querySelector("#reportContent"),
   exportButton: document.querySelector("#exportButton"),
   importInput: document.querySelector("#importInput"),
   backupStatus: document.querySelector("#backupStatus"),
@@ -57,6 +60,7 @@ const elements = {
 
 let selectedDate = parseDateKey(getTodayKey());
 let activeCategoryIndex = Number(readStorage(CATEGORY_KEY, "0"));
+let activeReportRange = "day";
 let entries = loadEntries();
 
 function loadEntries() {
@@ -209,6 +213,13 @@ function setRoutineValue(dateKey, routineId, value) {
   render();
 }
 
+function setMoonValue(dateKey, value) {
+  const dayEntry = getDayEntry(dateKey);
+  dayEntry["faze-mesice"] = value;
+  saveEntries();
+  render();
+}
+
 function getCompletion(dateKey, routines = ROUTINES) {
   const done = routines.filter((routine) => Boolean(getRoutineValue(dateKey, routine.id))).length;
   return {
@@ -311,8 +322,6 @@ function renderCategoryHeader() {
   elements.categoryProgress.textContent = `${completion.done} z ${completion.total}`;
   elements.categoryTitle.textContent = category;
   elements.categoryProgressBar.style.width = `${percent}%`;
-  elements.previousCategoryButton.disabled = activeCategoryIndex === 0;
-  elements.nextCategoryButton.disabled = activeCategoryIndex === CATEGORIES.length - 1;
   elements.inlinePreviousCategoryButton.disabled = activeCategoryIndex === 0;
   elements.inlineNextCategoryButton.disabled = activeCategoryIndex === CATEGORIES.length - 1;
 }
@@ -350,12 +359,9 @@ function renderMoonRoutine(routine, dateKey) {
   const item = elements.moonTemplate.content.firstElementChild.cloneNode(true);
   const value = getRoutineValue(dateKey, routine.id);
   const description = item.querySelector("#moonDescription");
-  const button = item.querySelector(".moon-refresh");
 
   item.classList.toggle("is-filled", Boolean(value));
   description.textContent = value || "Doplní se automaticky z internetu.";
-  button.textContent = value ? "Obnovit" : "Načíst";
-  button.addEventListener("click", () => loadMoonPhase(dateKey, true));
 
   elements.routineList.append(item);
 
@@ -373,6 +379,7 @@ function render() {
   renderCalendarStrip();
   renderCategoryHeader();
   renderRoutines();
+  renderReport();
 }
 
 function scrollToCurrentCategory() {
@@ -385,7 +392,7 @@ async function loadMoonPhase(dateKey, force = false) {
   }
 
   const value = await fetchMoonPhase(dateKey);
-  setRoutineValue(dateKey, "faze-mesice", value);
+  setMoonValue(dateKey, value);
 }
 
 async function fetchMoonPhase(dateKey) {
@@ -450,6 +457,164 @@ function calculateMoonPhase(dateKey) {
   return "New Moon";
 }
 
+function renderReport() {
+  [...elements.reportActions.querySelectorAll("button")].forEach((button) => {
+    button.classList.toggle("is-active", button.dataset.range === activeReportRange);
+  });
+
+  if (activeReportRange === "day") {
+    renderDailyReport();
+    return;
+  }
+
+  renderRangeReport(Number(activeReportRange));
+}
+
+function renderDailyReport() {
+  const dateKey = toDateKey(selectedDate);
+  const fragment = document.createDocumentFragment();
+
+  CATEGORIES.forEach((category) => {
+    const group = document.createElement("section");
+    group.className = "report-group";
+    group.innerHTML = `<h3>${category}</h3>`;
+
+    ROUTINES.filter((routine) => routine.category === category).forEach((routine) => {
+      const row = document.createElement("div");
+      row.className = "report-row";
+      row.innerHTML = `<span>${routine.name}</span><strong>${getRoutineValue(dateKey, routine.id) || "nevyplněno"}</strong>`;
+      group.append(row);
+    });
+
+    fragment.append(group);
+  });
+
+  elements.reportContent.replaceChildren(fragment);
+}
+
+function renderRangeReport(days) {
+  const selectedKey = toDateKey(selectedDate);
+  const dateKeys = getDateKeysForRange(selectedDate, days);
+  const summary = document.createElement("section");
+  const completionChart = document.createElement("section");
+  const routineChart = document.createElement("section");
+  const rangeDetails = createRangeDetails(dateKeys);
+
+  summary.className = "report-group";
+  completionChart.className = "report-group";
+  routineChart.className = "report-group";
+
+  const filledDays = dateKeys.filter((dateKey) => getCompletion(dateKey).done > 0).length;
+  const completeDays = dateKeys.filter((dateKey) => getCompletion(dateKey).complete).length;
+
+  summary.innerHTML = `
+    <h3>${days} dní do ${selectedKey}</h3>
+    <div class="report-row"><span>Dny s alespoň jedním záznamem</span><strong>${filledDays}</strong></div>
+    <div class="report-row"><span>Kompletně vyplněné dny</span><strong>${completeDays}</strong></div>
+  `;
+
+  completionChart.innerHTML = `<h3>Vyplnění podle dnů</h3>`;
+  completionChart.append(createCompletionChart(dateKeys));
+
+  routineChart.innerHTML = `<h3>Četnost vyplnění rutin</h3>`;
+  routineChart.append(createRoutineChart(dateKeys));
+
+  elements.reportContent.replaceChildren(summary, completionChart, routineChart, rangeDetails);
+}
+
+function getDateKeysForRange(endDate, days) {
+  return Array.from({ length: days }, (_, index) => {
+    const offset = index - days + 1;
+    return toDateKey(shiftDate(endDate, offset));
+  });
+}
+
+function createCompletionChart(dateKeys) {
+  const chart = document.createElement("div");
+  chart.className = "chart-list";
+
+  dateKeys.slice(-14).forEach((dateKey) => {
+    const completion = getCompletion(dateKey);
+    const percent = Math.round((completion.done / completion.total) * 100);
+    chart.append(createChartRow(formatShortDate(parseDateKey(dateKey)), `${completion.done}/${completion.total}`, percent));
+  });
+
+  return chart;
+}
+
+function createRoutineChart(dateKeys) {
+  const chart = document.createElement("div");
+  chart.className = "chart-list";
+
+  ROUTINES.map((routine) => {
+    const filled = dateKeys.filter((dateKey) => Boolean(getRoutineValue(dateKey, routine.id))).length;
+    return { routine, filled };
+  })
+    .sort((first, second) => second.filled - first.filled)
+    .slice(0, 10)
+    .forEach(({ routine, filled }) => {
+      const percent = Math.round((filled / dateKeys.length) * 100);
+      chart.append(createChartRow(routine.name, `${filled}x`, percent));
+    });
+
+  return chart;
+}
+
+function createRangeDetails(dateKeys) {
+  const details = document.createElement("details");
+  details.className = "report-group range-details";
+  details.innerHTML = `<summary>Všechny záznamy v období</summary>`;
+
+  dateKeys
+    .slice()
+    .reverse()
+    .forEach((dateKey) => {
+      const day = document.createElement("section");
+      day.className = "range-day";
+      day.innerHTML = `<h3>${formatLongDate(parseDateKey(dateKey))}</h3>`;
+
+      ROUTINES.forEach((routine) => {
+        const value = getRoutineValue(dateKey, routine.id);
+        if (!value) {
+          return;
+        }
+
+        const row = document.createElement("div");
+        row.className = "report-row";
+        row.innerHTML = `<span>${routine.name}</span><strong>${value}</strong>`;
+        day.append(row);
+      });
+
+      if (day.children.length === 1) {
+        const empty = document.createElement("p");
+        empty.className = "range-empty";
+        empty.textContent = "Bez záznamu.";
+        day.append(empty);
+      }
+
+      details.append(day);
+    });
+
+  return details;
+}
+
+function createChartRow(label, value, percent) {
+  const row = document.createElement("div");
+  row.className = "chart-row";
+  row.innerHTML = `
+    <header><span>${label}</span><strong>${value}</strong></header>
+    <div class="chart-track"><span style="width: ${percent}%"></span></div>
+  `;
+  return row;
+}
+
+function formatShortDate(date) {
+  return new Intl.DateTimeFormat("cs-CZ", {
+    day: "numeric",
+    month: "numeric",
+  }).format(date);
+}
+
 elements.todayButton.addEventListener("click", () => {
   selectDate(parseDateKey(getTodayKey()));
 });
@@ -466,16 +631,6 @@ elements.dateInput.addEventListener("change", () => {
   selectDate(parseDateKey(elements.dateInput.value || getTodayKey()));
 });
 
-elements.previousCategoryButton.addEventListener("click", () => {
-  activeCategoryIndex -= 1;
-  render();
-});
-
-elements.nextCategoryButton.addEventListener("click", () => {
-  activeCategoryIndex += 1;
-  render();
-});
-
 elements.inlinePreviousCategoryButton.addEventListener("click", () => {
   activeCategoryIndex -= 1;
   render();
@@ -489,6 +644,16 @@ elements.inlineNextCategoryButton.addEventListener("click", () => {
 });
 
 elements.startFillingButton.addEventListener("click", scrollToCurrentCategory);
+
+elements.reportActions.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-range]");
+  if (!button) {
+    return;
+  }
+
+  activeReportRange = button.dataset.range;
+  renderReport();
+});
 
 elements.exportButton.addEventListener("click", exportBackup);
 
