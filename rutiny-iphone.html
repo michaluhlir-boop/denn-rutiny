@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f0e8" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Rutiny" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>Denní rutiny</title>
+    <style>
+:root {
+  color-scheme: light;
+  --bg: #f4f0e8;
+  --surface: #fffdf8;
+  --surface-soft: #faf6ee;
+  --ink: #20211f;
+  --muted: #6f6a61;
+  --line: #ddd5c7;
+  --accent: #28796e;
+  --accent-strong: #12594f;
+  --attention: #b45535;
+  --gold: #c9902d;
+  --shadow: 0 18px 44px rgba(42, 36, 28, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    linear-gradient(180deg, rgba(40, 121, 110, 0.14), transparent 280px),
+    var(--bg);
+  color: var(--ink);
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button,
+select,
+input {
+  min-height: 44px;
+}
+
+button {
+  border: 0;
+  cursor: pointer;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+.app-shell {
+  width: min(100%, 520px);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 22px 16px 104px;
+}
+
+.topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 6px;
+}
+
+.eyebrow {
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin-top: 3px;
+  font-size: clamp(2.35rem, 13vw, 3.5rem);
+  line-height: 0.95;
+}
+
+.ghost-button,
+.date-step,
+.bottom-nav button,
+.moon-refresh {
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--accent-strong);
+  font-weight: 850;
+  box-shadow: 0 8px 24px rgba(42, 36, 28, 0.08);
+}
+
+.ghost-button {
+  padding: 0 15px;
+}
+
+.date-panel {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  gap: 10px;
+  margin: 26px 0 12px;
+}
+
+.date-step {
+  font-size: 1.55rem;
+}
+
+.date-input-wrap {
+  display: grid;
+  gap: 4px;
+  min-height: 58px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.date-input-wrap span {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.date-input-wrap input {
+  width: 100%;
+  min-height: 24px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 850;
+  outline: none;
+}
+
+.alert-panel {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(180, 85, 53, 0.32);
+  border-radius: 8px;
+  background: #fff4ed;
+  color: #75331d;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.primary-flow-button,
+.inline-nav button {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 900;
+}
+
+.primary-flow-button {
+  margin-bottom: 12px;
+}
+
+.is-hidden {
+  display: none;
+}
+
+.calendar-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(54px, 1fr);
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 1px 12px;
+  scrollbar-width: none;
+}
+
+.calendar-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.calendar-day {
+  display: grid;
+  gap: 3px;
+  min-width: 54px;
+  padding: 9px 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+}
+
+.calendar-day strong {
+  font-size: 1rem;
+}
+
+.calendar-day span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.calendar-day.is-selected {
+  border-color: var(--accent);
+  background: #ebf7f2;
+}
+
+.calendar-day.is-complete::after,
+.calendar-day.is-missing::after {
+  content: "";
+  width: 8px;
+  aspect-ratio: 1;
+  margin: 2px auto 0;
+  border-radius: 50%;
+}
+
+.calendar-day.is-complete::after {
+  background: var(--accent);
+}
+
+.calendar-day.is-missing::after {
+  background: var(--attention);
+}
+
+.category-card {
+  margin: 6px 0 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 253, 248, 0.88);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
+}
+
+.category-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.category-card h2 {
+  margin: 8px 0 13px;
+  font-size: 1.58rem;
+  line-height: 1.08;
+  text-transform: capitalize;
+}
+
+.category-progress-bar {
+  overflow: hidden;
+  height: 9px;
+  border-radius: 999px;
+  background: #e9e1d4;
+}
+
+.category-progress-bar span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--gold));
+  transition: width 180ms ease;
+}
+
+.routine-list {
+  display: grid;
+  gap: 10px;
+}
+
+.routine-item {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.routine-item.is-filled {
+  border-color: rgba(40, 121, 110, 0.34);
+  background: #f1faf6;
+}
+
+.routine-item h3 {
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+  text-transform: capitalize;
+}
+
+.routine-item p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.42;
+}
+
+.routine-item select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  padding: 0 12px;
+  outline: none;
+}
+
+.routine-item select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(40, 121, 110, 0.16);
+}
+
+.moon-item {
+  border-color: rgba(40, 121, 110, 0.26);
+}
+
+.moon-refresh {
+  padding: 0 14px;
+}
+
+.inline-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.inline-nav button:disabled {
+  cursor: not-allowed;
+  background: #d8d1c5;
+  color: #817a70;
+}
+
+.backup-panel {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.backup-panel h2 {
+  font-size: 1.05rem;
+}
+
+.backup-panel p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.42;
+}
+
+.backup-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.backup-actions button,
+.import-button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--accent-strong);
+  font-weight: 850;
+  text-align: center;
+}
+
+.backup-actions input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bottom-nav {
+  position: fixed;
+  right: max(16px, calc((100vw - 520px) / 2 + 16px));
+  bottom: 16px;
+  left: max(16px, calc((100vw - 520px) / 2 + 16px));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid rgba(221, 213, 199, 0.78);
+  border-radius: 8px;
+  background: rgba(255, 253, 248, 0.9);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(14px);
+}
+
+.bottom-nav button {
+  background: var(--accent);
+  color: #fff;
+}
+
+.bottom-nav button:disabled {
+  cursor: not-allowed;
+  background: #d8d1c5;
+  color: #817a70;
+  box-shadow: none;
+}
+
+@media (min-width: 560px) {
+  .routine-item {
+    grid-template-columns: 1fr 180px;
+    align-items: center;
+  }
+}
+
+    </style>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Denní záznam</p>
+          <h1>Rutiny</h1>
+        </div>
+        <button class="ghost-button" id="todayButton" type="button">Dnes</button>
+      </header>
+
+      <section class="date-panel" aria-label="Výběr dne">
+        <button class="date-step" id="previousDayButton" type="button" aria-label="Předchozí den">‹</button>
+        <label class="date-input-wrap">
+          <span id="selectedDayLabel"></span>
+          <input id="dateInput" type="date" />
+        </label>
+        <button class="date-step" id="nextDayButton" type="button" aria-label="Další den">›</button>
+      </section>
+
+      <button class="primary-flow-button" id="startFillingButton" type="button">Začít vyplňovat</button>
+
+      <section class="alert-panel" id="bootWarning">
+        Pokud vidíš jen datum a tato zpráva nezmizí, iPhone soubor otevřel jako náhled bez spuštění aplikace.
+      </section>
+
+      <section class="alert-panel is-hidden" id="overduePanel" aria-live="polite"></section>
+
+      <section class="calendar-strip" id="calendarStrip" aria-label="Kalendář posledních dnů"></section>
+
+      <section class="category-card" aria-label="Aktuální kategorie">
+        <div class="category-meta">
+          <p id="categoryPosition"></p>
+          <strong id="categoryProgress"></strong>
+        </div>
+        <h2 id="categoryTitle"></h2>
+        <div class="category-progress-bar" aria-hidden="true">
+          <span id="categoryProgressBar"></span>
+        </div>
+      </section>
+
+      <section class="routine-list" id="routineList" aria-label="Rutiny kategorie"></section>
+
+      <nav class="inline-nav" aria-label="Navigace kategorií v obsahu">
+        <button id="inlinePreviousCategoryButton" type="button">Předchozí</button>
+        <button id="inlineNextCategoryButton" type="button">Další</button>
+      </nav>
+
+      <section class="backup-panel" aria-label="Záloha dat">
+        <div>
+          <h2>Záloha</h2>
+          <p id="backupStatus">Exportuj soubor a ulož ho do OneDrive.</p>
+        </div>
+        <div class="backup-actions">
+          <button id="exportButton" type="button">Export</button>
+          <label class="import-button" for="importInput">Import</label>
+          <input id="importInput" type="file" accept="application/json,.json" />
+        </div>
+      </section>
+
+      <nav class="bottom-nav" aria-label="Navigace kategorií">
+        <button id="previousCategoryButton" type="button">Předchozí</button>
+        <button id="nextCategoryButton" type="button">Další</button>
+      </nav>
+    </main>
+
+    <template id="routineTemplate">
+      <article class="routine-item">
+        <div>
+          <h3></h3>
+          <p></p>
+        </div>
+        <select></select>
+      </article>
+    </template>
+
+    <template id="moonTemplate">
+      <article class="routine-item moon-item">
+        <div>
+          <h3>Fáze měsíce</h3>
+          <p id="moonDescription">Načítám data o Měsíci.</p>
+        </div>
+        <button class="moon-refresh" type="button">Načíst</button>
+      </article>
+    </template>
+
+    <script>
+const STORAGE_KEY = "daily-routine-entries-v2";
+const CATEGORY_KEY = "daily-routine-active-category-v1";
+const memoryStorage = {};
+
+const ROUTINES = [
+  { id: "meditace", category: "praxe", name: "meditace", options: ["0 minut", "30 minut", "45 minut", "60 minut"] },
+  { id: "pust", category: "životospráva", name: "půst", options: ["0 minut", "12 hodin", "18 hodin", "24 hodin"] },
+  { id: "sauna", category: "životospráva", name: "sauna", options: ["ne", "ano"] },
+  { id: "alkohol", category: "životospráva", name: "alkohol", options: ["0", "0.05", "0.1", "0.2"] },
+  { id: "cigarety", category: "životospráva", name: "cigarety", options: ["0", "1-3", "4-7", "8 a více"] },
+  { id: "dietni-chyba", category: "životospráva", name: "dietní chyba", options: ["ne", "ano"] },
+  { id: "spanek", category: "životospráva", name: "spánek", options: ["do 5ti hodin", "6 hodin", "7 hodin", "8 hodin", "9 hodin", "10 hodin"] },
+  { id: "samohana", category: "životospráva", name: "samohana", options: ["0", "0.2", "0.4", "1"] },
+  { id: "mobil", category: "životospráva", name: "mobil", options: ["0 minut", "15 minut", "30 minut", "1 hodina", "2 hodiny"] },
+  { id: "virus", category: "vnější vlivy", name: "virus", options: ["0", "0.2", "0.4", "1"] },
+  { id: "faze-mesice", category: "vnější vlivy", name: "fáze měsíce", options: [], type: "moon" },
+  { id: "vztahovy-stres", category: "vnější vlivy", name: "vztahový stres", options: ["0", "0.2", "0.4", "0.6", "0.8", "1"] },
+  { id: "pracovni-stres", category: "vnější vlivy", name: "pracovní stres", options: ["0", "0.2", "0.4", "0.6", "0.8", "1"] },
+  { id: "jiny-stres", category: "vnější vlivy", name: "jiný stres", options: ["0", "0.2", "0.4", "0.6", "0.8", "1"] },
+  { id: "fyzicke-kondice", category: "hodnocení", name: "fyzické kondice", options: ["0", "0.2", "0.4", "0.6", "0.8", "1"] },
+  { id: "psychicke-kondice", category: "hodnocení", name: "psychické kondice", options: ["0", "0.2", "0.4", "0.6", "0.8", "1"] },
+  { id: "hladina-e", category: "hodnocení", name: "hladina E", options: ["0", "0.2", "0.4", "0.6", "0.8", "1"] },
+  { id: "hladina-vedomi", category: "hodnocení", name: "hladina vědomí", options: ["0", "0.2", "0.4", "0.6", "0.8", "1"] },
+  { id: "chi-kung", category: "fyzické cvičení", name: "chi-kung", options: ["0 minut", "20 minut"] },
+  { id: "kalistenika", category: "fyzické cvičení", name: "kalistenika", options: ["0 minut", "20 minut", "40 minut", "60 minut"] },
+  { id: "beh", category: "fyzické cvičení", name: "běh", options: ["0 km", "2 km", "4 km", "6 km"] },
+];
+
+const CATEGORIES = [...new Set(ROUTINES.map((routine) => routine.category))];
+const TOTAL_ROUTINES = ROUTINES.length;
+
+const elements = {
+  todayButton: document.querySelector("#todayButton"),
+  previousDayButton: document.querySelector("#previousDayButton"),
+  nextDayButton: document.querySelector("#nextDayButton"),
+  selectedDayLabel: document.querySelector("#selectedDayLabel"),
+  dateInput: document.querySelector("#dateInput"),
+  startFillingButton: document.querySelector("#startFillingButton"),
+  bootWarning: document.querySelector("#bootWarning"),
+  overduePanel: document.querySelector("#overduePanel"),
+  calendarStrip: document.querySelector("#calendarStrip"),
+  categoryPosition: document.querySelector("#categoryPosition"),
+  categoryProgress: document.querySelector("#categoryProgress"),
+  categoryProgressBar: document.querySelector("#categoryProgressBar"),
+  categoryTitle: document.querySelector("#categoryTitle"),
+  routineList: document.querySelector("#routineList"),
+  previousCategoryButton: document.querySelector("#previousCategoryButton"),
+  nextCategoryButton: document.querySelector("#nextCategoryButton"),
+  inlinePreviousCategoryButton: document.querySelector("#inlinePreviousCategoryButton"),
+  inlineNextCategoryButton: document.querySelector("#inlineNextCategoryButton"),
+  exportButton: document.querySelector("#exportButton"),
+  importInput: document.querySelector("#importInput"),
+  backupStatus: document.querySelector("#backupStatus"),
+  routineTemplate: document.querySelector("#routineTemplate"),
+  moonTemplate: document.querySelector("#moonTemplate"),
+};
+
+let selectedDate = parseDateKey(getTodayKey());
+let activeCategoryIndex = Number(readStorage(CATEGORY_KEY, "0"));
+let entries = loadEntries();
+
+function loadEntries() {
+  try {
+    const stored = JSON.parse(readStorage(STORAGE_KEY, "{}"));
+    return stored && typeof stored === "object" ? stored : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveEntries() {
+  writeStorage(STORAGE_KEY, JSON.stringify(entries));
+}
+
+function readStorage(key, fallback = "") {
+  try {
+    return localStorage.getItem(key) ?? fallback;
+  } catch {
+    return memoryStorage[key] ?? fallback;
+  }
+}
+
+function writeStorage(key, value) {
+  memoryStorage[key] = value;
+
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+  }
+}
+
+function getBackupPayload() {
+  return {
+    app: "denni-rutiny",
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    routines: ROUTINES.map(({ id, category, name, options, type }) => ({
+      id,
+      category,
+      name,
+      options,
+      type: type || "select",
+    })),
+    entries,
+  };
+}
+
+function exportBackup() {
+  const dateKey = getTodayKey();
+  const payload = JSON.stringify(getBackupPayload(), null, 2);
+  const blob = new Blob([payload], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = `denni-rutiny-zaloha-${dateKey}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  setBackupStatus("Záloha stažena. Ulož ji do OneDrive.");
+}
+
+async function importBackup(file) {
+  if (!file) {
+    return;
+  }
+
+  try {
+    const text = await file.text();
+    const payload = JSON.parse(text);
+
+    if (
+      payload?.app !== "denni-rutiny" ||
+      !payload.entries ||
+      Array.isArray(payload.entries) ||
+      typeof payload.entries !== "object"
+    ) {
+      throw new Error("Invalid backup");
+    }
+
+    entries = payload.entries;
+    saveEntries();
+    setBackupStatus("Záloha načtena.");
+    render();
+  } catch {
+    setBackupStatus("Soubor se nepodařilo načíst jako zálohu.");
+  } finally {
+    elements.importInput.value = "";
+  }
+}
+
+function setBackupStatus(message) {
+  elements.backupStatus.textContent = message;
+}
+
+function getTodayKey() {
+  return toDateKey(new Date());
+}
+
+function toDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function parseDateKey(dateKey) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function shiftDate(date, offset) {
+  const shifted = new Date(date);
+  shifted.setDate(shifted.getDate() + offset);
+  return shifted;
+}
+
+function formatLongDate(date) {
+  return new Intl.DateTimeFormat("cs-CZ", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(date);
+}
+
+function getDayEntry(dateKey) {
+  if (!entries[dateKey]) {
+    entries[dateKey] = {};
+  }
+
+  return entries[dateKey];
+}
+
+function getRoutineValue(dateKey, routineId) {
+  return entries[dateKey]?.[routineId] || "";
+}
+
+function setRoutineValue(dateKey, routineId, value) {
+  const dayEntry = getDayEntry(dateKey);
+  if (value) {
+    dayEntry[routineId] = value;
+  } else {
+    delete dayEntry[routineId];
+  }
+
+  saveEntries();
+  moveToNextIncompleteCategory(dateKey);
+  render();
+}
+
+function getCompletion(dateKey, routines = ROUTINES) {
+  const done = routines.filter((routine) => Boolean(getRoutineValue(dateKey, routine.id))).length;
+  return {
+    done,
+    total: routines.length,
+    complete: done === routines.length,
+  };
+}
+
+function getFirstIncompleteCategoryIndex(dateKey, startIndex = 0) {
+  for (let index = startIndex; index < CATEGORIES.length; index += 1) {
+    const categoryRoutines = ROUTINES.filter((routine) => routine.category === CATEGORIES[index]);
+    if (!getCompletion(dateKey, categoryRoutines).complete) {
+      return index;
+    }
+  }
+
+  return CATEGORIES.length - 1;
+}
+
+function moveToNextIncompleteCategory(dateKey) {
+  const category = CATEGORIES[activeCategoryIndex];
+  const categoryRoutines = ROUTINES.filter((routine) => routine.category === category);
+
+  if (getCompletion(dateKey, categoryRoutines).complete) {
+    activeCategoryIndex = getFirstIncompleteCategoryIndex(dateKey, activeCategoryIndex + 1);
+  }
+}
+
+function selectDate(date) {
+  selectedDate = date;
+  activeCategoryIndex = getFirstIncompleteCategoryIndex(toDateKey(date));
+  render();
+}
+
+function getRoutineHint(routine, dateKey) {
+  const value = getRoutineValue(dateKey, routine.id);
+
+  if (routine.type === "moon") {
+    return value ? "Automaticky doplněno" : "Doplní se automaticky z internetu.";
+  }
+
+  return value ? `Vybráno: ${value}` : "Vyber jednu z předdefinovaných možností.";
+}
+
+function renderDateControls() {
+  const dateKey = toDateKey(selectedDate);
+  elements.selectedDayLabel.textContent = formatLongDate(selectedDate);
+  elements.dateInput.value = dateKey;
+}
+
+function renderOverdue() {
+  const todayKey = getTodayKey();
+  const yesterdayKey = toDateKey(shiftDate(parseDateKey(todayKey), -1));
+  const yesterday = getCompletion(yesterdayKey);
+  const selectedKey = toDateKey(selectedDate);
+
+  if (selectedKey === todayKey && yesterday.done < yesterday.total) {
+    elements.overduePanel.classList.remove("is-hidden");
+    elements.overduePanel.textContent = `Včerejšek není celý vyplněný: chybí ${yesterday.total - yesterday.done} záznamů.`;
+    return;
+  }
+
+  elements.overduePanel.classList.add("is-hidden");
+  elements.overduePanel.textContent = "";
+}
+
+function renderCalendarStrip() {
+  const selectedKey = toDateKey(selectedDate);
+  const today = parseDateKey(getTodayKey());
+  const days = Array.from({ length: 7 }, (_, index) => shiftDate(today, index - 5));
+
+  elements.calendarStrip.replaceChildren();
+
+  days.forEach((date) => {
+    const dateKey = toDateKey(date);
+    const completion = getCompletion(dateKey);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "calendar-day";
+    button.classList.toggle("is-selected", dateKey === selectedKey);
+    button.classList.toggle("is-complete", completion.complete);
+    button.classList.toggle("is-missing", date < today && !completion.complete);
+    button.innerHTML = `<span>${new Intl.DateTimeFormat("cs-CZ", { weekday: "short" }).format(date)}</span><strong>${date.getDate()}</strong>`;
+    button.addEventListener("click", () => {
+      selectDate(date);
+    });
+    elements.calendarStrip.append(button);
+  });
+}
+
+function renderCategoryHeader() {
+  const dateKey = toDateKey(selectedDate);
+  const category = CATEGORIES[activeCategoryIndex];
+  const routines = ROUTINES.filter((routine) => routine.category === category);
+  const completion = getCompletion(dateKey, routines);
+  const percent = completion.total === 0 ? 0 : Math.round((completion.done / completion.total) * 100);
+
+  elements.categoryPosition.textContent = `${activeCategoryIndex + 1} / ${CATEGORIES.length}`;
+  elements.categoryProgress.textContent = `${completion.done} z ${completion.total}`;
+  elements.categoryTitle.textContent = category;
+  elements.categoryProgressBar.style.width = `${percent}%`;
+  elements.previousCategoryButton.disabled = activeCategoryIndex === 0;
+  elements.nextCategoryButton.disabled = activeCategoryIndex === CATEGORIES.length - 1;
+  elements.inlinePreviousCategoryButton.disabled = activeCategoryIndex === 0;
+  elements.inlineNextCategoryButton.disabled = activeCategoryIndex === CATEGORIES.length - 1;
+}
+
+function renderRoutines() {
+  const dateKey = toDateKey(selectedDate);
+  const category = CATEGORIES[activeCategoryIndex];
+  const routines = ROUTINES.filter((routine) => routine.category === category);
+  elements.routineList.replaceChildren();
+
+  routines.forEach((routine) => {
+    if (routine.type === "moon") {
+      renderMoonRoutine(routine, dateKey);
+      return;
+    }
+
+    const item = elements.routineTemplate.content.firstElementChild.cloneNode(true);
+    const value = getRoutineValue(dateKey, routine.id);
+    const select = item.querySelector("select");
+
+    item.classList.toggle("is-filled", Boolean(value));
+    item.querySelector("h3").textContent = routine.name;
+    item.querySelector("p").textContent = getRoutineHint(routine, dateKey);
+
+    select.append(new Option("Vybrat možnost", ""));
+    routine.options.forEach((option) => select.append(new Option(option, option)));
+    select.value = value;
+    select.addEventListener("change", () => setRoutineValue(dateKey, routine.id, select.value));
+
+    elements.routineList.append(item);
+  });
+}
+
+function renderMoonRoutine(routine, dateKey) {
+  const item = elements.moonTemplate.content.firstElementChild.cloneNode(true);
+  const value = getRoutineValue(dateKey, routine.id);
+  const description = item.querySelector("#moonDescription");
+  const button = item.querySelector(".moon-refresh");
+
+  item.classList.toggle("is-filled", Boolean(value));
+  description.textContent = value || "Doplní se automaticky z internetu.";
+  button.textContent = value ? "Obnovit" : "Načíst";
+  button.addEventListener("click", () => loadMoonPhase(dateKey, true));
+
+  elements.routineList.append(item);
+
+  if (!value) {
+    loadMoonPhase(dateKey);
+  }
+}
+
+function render() {
+  elements.bootWarning.classList.add("is-hidden");
+  activeCategoryIndex = Math.max(0, Math.min(activeCategoryIndex, CATEGORIES.length - 1));
+  writeStorage(CATEGORY_KEY, String(activeCategoryIndex));
+  renderDateControls();
+  renderOverdue();
+  renderCalendarStrip();
+  renderCategoryHeader();
+  renderRoutines();
+}
+
+function scrollToCurrentCategory() {
+  document.querySelector(".category-card").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function loadMoonPhase(dateKey, force = false) {
+  if (!force && getRoutineValue(dateKey, "faze-mesice")) {
+    return;
+  }
+
+  const value = await fetchMoonPhase(dateKey);
+  setRoutineValue(dateKey, "faze-mesice", value);
+}
+
+async function fetchMoonPhase(dateKey) {
+  const timestamp = Math.floor(parseDateKey(dateKey).getTime() / 1000);
+
+  try {
+    const response = await fetch(`https://api.farmsense.net/v1/moonphases/?d=${timestamp}`, {
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      throw new Error("Moon API response was not OK");
+    }
+
+    const data = await response.json();
+    const phase = data?.[0]?.Phase;
+    const illumination = data?.[0]?.Illumination;
+
+    if (!phase) {
+      throw new Error("Moon API response did not include a phase");
+    }
+
+    return describeMoonPhase(phase, illumination, "internet");
+  } catch {
+    return describeMoonPhase(calculateMoonPhase(dateKey), null, "výpočet v aplikaci");
+  }
+}
+
+function describeMoonPhase(phase, illumination, source) {
+  const normalized = String(phase).toLowerCase();
+  const descriptions = [
+    { match: "new", name: "nov", text: "tichý začátek cyklu, vhodný pro záměr a restart" },
+    { match: "waxing crescent", name: "dorůstající srpek", text: "jemný růst, dobrý čas na rozběhnutí návyků" },
+    { match: "first quarter", name: "první čtvrť", text: "aktivní fáze, podporuje rozhodnutí a tah na branku" },
+    { match: "waxing gibbous", name: "dorůstající měsíc", text: "ladění detailů a zvyšování energie" },
+    { match: "full", name: "úplněk", text: "vrchol energie, větší citlivost a dobrý čas na pozorování" },
+    { match: "waning gibbous", name: "couvající měsíc", text: "sdílení, vyhodnocení a uvolňování přebytků" },
+    { match: "last quarter", name: "poslední čtvrť", text: "úklid, hranice a dokončování rozdělaného" },
+    { match: "waning crescent", name: "ubývající srpek", text: "zklidnění, regenerace a příprava na nový cyklus" },
+  ];
+  const description = descriptions.find((item) => normalized.includes(item.match)) || descriptions[0];
+  const light = illumination ? `, osvětlení ${Math.round(Number(illumination) * 100)} %` : "";
+
+  return `${description.name}${light}: ${description.text} (${source})`;
+}
+
+function calculateMoonPhase(dateKey) {
+  const date = parseDateKey(dateKey);
+  const knownNewMoon = new Date(2000, 0, 6, 18, 14);
+  const lunarCycle = 29.530588853;
+  const daysSince = (date - knownNewMoon) / 86400000;
+  const age = ((daysSince % lunarCycle) + lunarCycle) % lunarCycle;
+
+  if (age < 1.84566) return "New Moon";
+  if (age < 5.53699) return "Waxing Crescent";
+  if (age < 9.22831) return "First Quarter";
+  if (age < 12.91963) return "Waxing Gibbous";
+  if (age < 16.61096) return "Full Moon";
+  if (age < 20.30228) return "Waning Gibbous";
+  if (age < 23.99361) return "Last Quarter";
+  if (age < 27.68493) return "Waning Crescent";
+  return "New Moon";
+}
+
+elements.todayButton.addEventListener("click", () => {
+  selectDate(parseDateKey(getTodayKey()));
+});
+
+elements.previousDayButton.addEventListener("click", () => {
+  selectDate(shiftDate(selectedDate, -1));
+});
+
+elements.nextDayButton.addEventListener("click", () => {
+  selectDate(shiftDate(selectedDate, 1));
+});
+
+elements.dateInput.addEventListener("change", () => {
+  selectDate(parseDateKey(elements.dateInput.value || getTodayKey()));
+});
+
+elements.previousCategoryButton.addEventListener("click", () => {
+  activeCategoryIndex -= 1;
+  render();
+});
+
+elements.nextCategoryButton.addEventListener("click", () => {
+  activeCategoryIndex += 1;
+  render();
+});
+
+elements.inlinePreviousCategoryButton.addEventListener("click", () => {
+  activeCategoryIndex -= 1;
+  render();
+  scrollToCurrentCategory();
+});
+
+elements.inlineNextCategoryButton.addEventListener("click", () => {
+  activeCategoryIndex += 1;
+  render();
+  scrollToCurrentCategory();
+});
+
+elements.startFillingButton.addEventListener("click", scrollToCurrentCategory);
+
+elements.exportButton.addEventListener("click", exportBackup);
+
+elements.importInput.addEventListener("change", () => {
+  importBackup(elements.importInput.files[0]);
+});
+
+render();
+
+
+
+    </script>
+  </body>
+</html>

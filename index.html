@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f0e8" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Rutiny" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>Denní rutiny</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Denní záznam</p>
+          <h1>Rutiny</h1>
+        </div>
+        <button class="ghost-button" id="todayButton" type="button">Dnes</button>
+      </header>
+
+      <section class="date-panel" aria-label="Výběr dne">
+        <button class="date-step" id="previousDayButton" type="button" aria-label="Předchozí den">‹</button>
+        <label class="date-input-wrap">
+          <span id="selectedDayLabel"></span>
+          <input id="dateInput" type="date" />
+        </label>
+        <button class="date-step" id="nextDayButton" type="button" aria-label="Další den">›</button>
+      </section>
+
+      <button class="primary-flow-button" id="startFillingButton" type="button">Začít vyplňovat</button>
+
+      <section class="alert-panel" id="bootWarning">
+        Pokud vidíš jen datum a tato zpráva nezmizí, iPhone soubor otevřel jako náhled bez spuštění aplikace.
+      </section>
+
+      <section class="alert-panel is-hidden" id="overduePanel" aria-live="polite"></section>
+
+      <section class="calendar-strip" id="calendarStrip" aria-label="Kalendář posledních dnů"></section>
+
+      <section class="category-card" aria-label="Aktuální kategorie">
+        <div class="category-meta">
+          <p id="categoryPosition"></p>
+          <strong id="categoryProgress"></strong>
+        </div>
+        <h2 id="categoryTitle"></h2>
+        <div class="category-progress-bar" aria-hidden="true">
+          <span id="categoryProgressBar"></span>
+        </div>
+      </section>
+
+      <section class="routine-list" id="routineList" aria-label="Rutiny kategorie"></section>
+
+      <nav class="inline-nav" aria-label="Navigace kategorií v obsahu">
+        <button id="inlinePreviousCategoryButton" type="button">Předchozí</button>
+        <button id="inlineNextCategoryButton" type="button">Další</button>
+      </nav>
+
+      <section class="backup-panel" aria-label="Záloha dat">
+        <div>
+          <h2>Záloha</h2>
+          <p id="backupStatus">Exportuj soubor a ulož ho do OneDrive.</p>
+        </div>
+        <div class="backup-actions">
+          <button id="exportButton" type="button">Export</button>
+          <label class="import-button" for="importInput">Import</label>
+          <input id="importInput" type="file" accept="application/json,.json" />
+        </div>
+      </section>
+
+      <nav class="bottom-nav" aria-label="Navigace kategorií">
+        <button id="previousCategoryButton" type="button">Předchozí</button>
+        <button id="nextCategoryButton" type="button">Další</button>
+      </nav>
+    </main>
+
+    <template id="routineTemplate">
+      <article class="routine-item">
+        <div>
+          <h3></h3>
+          <p></p>
+        </div>
+        <select></select>
+      </article>
+    </template>
+
+    <template id="moonTemplate">
+      <article class="routine-item moon-item">
+        <div>
+          <h3>Fáze měsíce</h3>
+          <p id="moonDescription">Načítám data o Měsíci.</p>
+        </div>
+        <button class="moon-refresh" type="button">Načíst</button>
+      </article>
+    </template>
+
+    <script src="app.js"></script>
+  </body>
+</html>
