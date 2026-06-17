@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Rutiny" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <title>Denní rutiny</title>
+    <title>Stopování rutin</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon.svg" />
@@ -16,11 +16,12 @@
   <body>
     <main class="app-shell">
       <header class="topbar">
-        <div>
-          <p class="eyebrow">Denní záznam</p>
-          <h1>Rutiny</h1>
-        </div>
-        <button class="ghost-button" id="todayButton" type="button">Dnes</button>
+        <h1>Stopování rutin</h1>
+        <button class="menu-button" id="menuButton" type="button" aria-expanded="false" aria-controls="menuPanel" aria-label="Otevřít menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
       </header>
 
       <section class="date-panel" aria-label="Výběr dne">
@@ -31,16 +32,6 @@
         </label>
         <button class="date-step" id="nextDayButton" type="button" aria-label="Další den">›</button>
       </section>
-
-      <button class="primary-flow-button" id="startFillingButton" type="button">Začít vyplňovat</button>
-
-      <section class="alert-panel" id="bootWarning">
-        Pokud vidíš jen datum a tato zpráva nezmizí, iPhone soubor otevřel jako náhled bez spuštění aplikace.
-      </section>
-
-      <section class="alert-panel is-hidden" id="overduePanel" aria-live="polite"></section>
-
-      <section class="calendar-strip" id="calendarStrip" aria-label="Kalendář posledních dnů"></section>
 
       <section class="category-card" aria-label="Aktuální kategorie">
         <div class="category-meta">
@@ -55,41 +46,118 @@
 
       <section class="routine-list" id="routineList" aria-label="Rutiny kategorie"></section>
 
-      <nav class="inline-nav" aria-label="Navigace kategorií v obsahu">
+      <nav class="inline-nav" aria-label="Navigace kategorií">
         <button id="inlinePreviousCategoryButton" type="button">Předchozí</button>
         <button id="inlineNextCategoryButton" type="button">Další</button>
       </nav>
 
-      <section class="report-panel" aria-label="Přehled záznamů">
-        <div class="section-title-row">
-          <div>
-            <p class="eyebrow">Přehled</p>
-            <h2>Data a grafy</h2>
+      <aside class="menu-panel is-hidden" id="menuPanel" aria-label="Menu aplikace">
+        <div class="menu-head">
+          <h2>Menu</h2>
+          <button class="close-button" id="closeMenuButton" type="button" aria-label="Zavřít menu">×</button>
+        </div>
+
+        <nav class="menu-choice" id="menuChoice" aria-label="Sekce menu">
+          <button id="reportsMenuButton" type="button" data-menu-view="reports">Přehledy a grafy</button>
+          <button id="settingsMenuButton" type="button" data-menu-view="settings">Nastavení</button>
+        </nav>
+
+        <section class="menu-section is-hidden" id="reportsMenuSection">
+          <button class="back-menu-button" type="button">Zpět</button>
+          <h3>Přehledy a grafy</h3>
+          <div class="report-toolbar">
+            <div class="segmented-control" id="reportModeControl">
+              <button class="is-active" type="button" data-mode="table">Data</button>
+              <button type="button" data-mode="chart">Graf</button>
+            </div>
+            <button class="filter-button" id="reportFilterButton" type="button">Filtry</button>
           </div>
-        </div>
-        <div class="report-actions" id="reportActions">
-          <button type="button" data-range="day">Den</button>
-          <button type="button" data-range="5">5 dní</button>
-          <button type="button" data-range="10">10 dní</button>
-          <button type="button" data-range="30">30 dní</button>
-          <button type="button" data-range="120">120 dní</button>
-          <button type="button" data-range="365">365 dní</button>
-        </div>
-        <div class="report-content" id="reportContent"></div>
-      </section>
+          <label class="range-control" for="reportRangeInput">
+            <span id="reportRangeLabel">30 dní</span>
+            <input id="reportRangeInput" type="range" min="5" max="365" step="5" value="30" />
+          </label>
+          <details class="filter-panel" id="reportFilterPanel">
+            <summary>Vybrané kategorie a rutiny</summary>
+            <div class="filter-content" id="reportFilterContent"></div>
+          </details>
+          <div class="report-content" id="reportContent"></div>
+        </section>
 
-      <section class="backup-panel" aria-label="Záloha dat">
-        <div>
-          <h2>Záloha</h2>
-          <p id="backupStatus">Exportuj soubor a ulož ho do OneDrive.</p>
-        </div>
-        <div class="backup-actions">
-          <button id="exportButton" type="button">Export</button>
-          <label class="import-button" for="importInput">Import</label>
-          <input id="importInput" type="file" accept="application/json,.json" />
-        </div>
-      </section>
+        <section class="menu-section is-hidden" id="settingsMenuSection">
+          <button class="back-menu-button" type="button">Zpět</button>
+          <h3>Nastavení</h3>
+          <form class="schema-form" id="categoryForm">
+            <label for="newCategoryName">Přidat kategorii</label>
+            <div class="compact-row">
+              <input id="newCategoryName" type="text" maxlength="40" placeholder="Název kategorie" />
+              <button type="submit">Přidat</button>
+            </div>
+          </form>
 
+          <form class="schema-form" id="renameCategoryForm">
+            <label for="renameCategorySelect">Přejmenovat kategorii</label>
+            <select id="renameCategorySelect"></select>
+            <div class="compact-row">
+              <input id="renamedCategoryName" type="text" maxlength="40" placeholder="Nový název" />
+              <button type="submit">Uložit</button>
+            </div>
+          </form>
+
+          <form class="schema-form" id="routineSchemaForm">
+            <label for="routineCategorySelect">Přidat rutinu</label>
+            <select id="routineCategorySelect"></select>
+            <input id="newRoutineName" type="text" maxlength="40" placeholder="Název rutiny" />
+            <div class="compact-row">
+              <input id="newRoutineUnit" type="text" maxlength="16" placeholder="Jednotka" />
+              <select id="newRoutineType">
+                <option value="slider">Posuvník od-do</option>
+                <option value="boolean">Ano/Ne</option>
+              </select>
+            </div>
+            <div class="compact-row">
+              <input id="newRoutineMin" type="number" inputmode="decimal" placeholder="Od" />
+              <input id="newRoutineMax" type="number" inputmode="decimal" placeholder="Do" />
+            </div>
+            <button type="submit">Přidat rutinu</button>
+          </form>
+
+          <form class="schema-form" id="renameRoutineForm">
+            <label for="renameRoutineSelect">Přejmenovat rutinu</label>
+            <select id="renameRoutineSelect"></select>
+            <div class="compact-row">
+              <input id="renamedRoutineName" type="text" maxlength="40" placeholder="Nový název" />
+              <button type="submit">Uložit</button>
+            </div>
+          </form>
+
+          <form class="schema-form" id="editRoutineForm">
+            <label for="editRoutineSelect">Změnit volbu rutiny</label>
+            <select id="editRoutineSelect"></select>
+            <div class="compact-row">
+              <input id="editRoutineUnit" type="text" maxlength="16" placeholder="Jednotka" />
+              <select id="editRoutineType">
+                <option value="slider">Posuvník od-do</option>
+                <option value="boolean">Ano/Ne</option>
+              </select>
+            </div>
+            <div class="compact-row">
+              <input id="editRoutineMin" type="number" inputmode="decimal" placeholder="Od" />
+              <input id="editRoutineMax" type="number" inputmode="decimal" placeholder="Do" />
+            </div>
+            <button type="submit">Uložit volbu</button>
+          </form>
+          <p class="muted-copy" id="schemaStatus">Vlastní kategorie a rutiny se uloží v tomto prohlížeči.</p>
+
+          <div class="settings-divider"></div>
+          <h3>Záloha</h3>
+          <p id="backupStatus" class="muted-copy">Exportuj soubor a ulož ho do OneDrive.</p>
+          <div class="backup-actions">
+            <button id="exportButton" type="button">Export</button>
+            <label class="import-button" for="importInput">Import</label>
+            <input id="importInput" type="file" accept="application/json,.json" />
+          </div>
+        </section>
+      </aside>
     </main>
 
     <template id="routineTemplate">
@@ -104,9 +172,36 @@
 
     <template id="moonTemplate">
       <article class="routine-item moon-item">
+        <div class="moon-picture" aria-hidden="true"></div>
         <div>
           <h3>Fáze měsíce</h3>
           <p id="moonDescription">Načítám data o Měsíci.</p>
+        </div>
+      </article>
+    </template>
+
+    <template id="sliderRoutineTemplate">
+      <article class="routine-item">
+        <div>
+          <h3></h3>
+          <p></p>
+        </div>
+        <div class="slider-control">
+          <input type="range" />
+          <output></output>
+        </div>
+      </article>
+    </template>
+
+    <template id="booleanRoutineTemplate">
+      <article class="routine-item">
+        <div>
+          <h3></h3>
+          <p></p>
+        </div>
+        <div class="boolean-control">
+          <button type="button" data-value="ne">Ne</button>
+          <button type="button" data-value="ano">Ano</button>
         </div>
       </article>
     </template>

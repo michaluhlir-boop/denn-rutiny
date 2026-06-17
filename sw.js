@@ -1,4 +1,4 @@
-const CACHE_NAME = "denni-rutiny-v2";
+const CACHE_NAME = "denni-rutiny-v13";
 const APP_SHELL = [
   "./",
   "./index.html",

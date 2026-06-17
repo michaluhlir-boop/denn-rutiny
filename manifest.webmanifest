@@ -1,12 +1,12 @@
 {
-  "name": "Denní rutiny",
+  "name": "Stopování rutin",
   "short_name": "Rutiny",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f7f3ea",
   "theme_color": "#f7f3ea",
-  "description": "Mobilní deník kategorií, rutin a denních záznamů.",
+  "description": "Mobilní stopování kategorií, rutin a denních záznamů.",
   "icons": [
     {
       "src": "icon.svg",

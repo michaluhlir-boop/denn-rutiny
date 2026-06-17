@@ -1,9 +1,11 @@
 const STORAGE_KEY = "daily-routine-entries-v2";
 const CATEGORY_KEY = "daily-routine-active-category-v1";
+const SCHEMA_KEY = "daily-routine-schema-v1";
+const START_DATE_KEY = "2026-06-16";
 const memoryStorage = {};
 const CATEGORY_ORDER = ["praxe", "fyzické cvičení", "životospráva", "vnější vlivy", "hodnocení"];
 
-const ROUTINES = [
+let ROUTINES = [
   { id: "meditace", category: "praxe", name: "meditace", options: ["0 minut", "30 minut", "45 minut", "60 minut"] },
   { id: "pust", category: "životospráva", name: "půst", options: ["0 minut", "12 hodin", "18 hodin", "24 hodin"] },
   { id: "sauna", category: "životospráva", name: "sauna", options: ["ne", "ano"] },
@@ -27,21 +29,26 @@ const ROUTINES = [
   { id: "beh", category: "fyzické cvičení", name: "běh", options: ["0 km", "2 km", "4 km", "6 km"] },
 ];
 
-const CATEGORIES = CATEGORY_ORDER.filter((category) =>
+const DEFAULT_ROUTINES = ROUTINES.map(cloneRoutine);
+let customSchema = loadSchema();
+let CATEGORIES = CATEGORY_ORDER.filter((category) =>
   ROUTINES.some((routine) => routine.category === category),
 );
-const TOTAL_ROUTINES = ROUTINES.length;
+let TOTAL_ROUTINES = ROUTINES.length;
 
 const elements = {
-  todayButton: document.querySelector("#todayButton"),
+  menuButton: document.querySelector("#menuButton"),
+  closeMenuButton: document.querySelector("#closeMenuButton"),
+  menuPanel: document.querySelector("#menuPanel"),
+  menuChoice: document.querySelector("#menuChoice"),
+  reportsMenuButton: document.querySelector("#reportsMenuButton"),
+  settingsMenuButton: document.querySelector("#settingsMenuButton"),
+  reportsMenuSection: document.querySelector("#reportsMenuSection"),
+  settingsMenuSection: document.querySelector("#settingsMenuSection"),
   previousDayButton: document.querySelector("#previousDayButton"),
   nextDayButton: document.querySelector("#nextDayButton"),
   selectedDayLabel: document.querySelector("#selectedDayLabel"),
   dateInput: document.querySelector("#dateInput"),
-  startFillingButton: document.querySelector("#startFillingButton"),
-  bootWarning: document.querySelector("#bootWarning"),
-  overduePanel: document.querySelector("#overduePanel"),
-  calendarStrip: document.querySelector("#calendarStrip"),
   categoryPosition: document.querySelector("#categoryPosition"),
   categoryProgress: document.querySelector("#categoryProgress"),
   categoryProgressBar: document.querySelector("#categoryProgressBar"),
@@ -49,18 +56,50 @@ const elements = {
   routineList: document.querySelector("#routineList"),
   inlinePreviousCategoryButton: document.querySelector("#inlinePreviousCategoryButton"),
   inlineNextCategoryButton: document.querySelector("#inlineNextCategoryButton"),
-  reportActions: document.querySelector("#reportActions"),
+  reportModeControl: document.querySelector("#reportModeControl"),
+  reportRangeInput: document.querySelector("#reportRangeInput"),
+  reportRangeLabel: document.querySelector("#reportRangeLabel"),
+  reportFilterButton: document.querySelector("#reportFilterButton"),
+  reportFilterPanel: document.querySelector("#reportFilterPanel"),
+  reportFilterContent: document.querySelector("#reportFilterContent"),
   reportContent: document.querySelector("#reportContent"),
+  categoryForm: document.querySelector("#categoryForm"),
+  newCategoryName: document.querySelector("#newCategoryName"),
+  renameCategoryForm: document.querySelector("#renameCategoryForm"),
+  renameCategorySelect: document.querySelector("#renameCategorySelect"),
+  renamedCategoryName: document.querySelector("#renamedCategoryName"),
+  routineSchemaForm: document.querySelector("#routineSchemaForm"),
+  routineCategorySelect: document.querySelector("#routineCategorySelect"),
+  newRoutineName: document.querySelector("#newRoutineName"),
+  newRoutineUnit: document.querySelector("#newRoutineUnit"),
+  newRoutineType: document.querySelector("#newRoutineType"),
+  newRoutineMin: document.querySelector("#newRoutineMin"),
+  newRoutineMax: document.querySelector("#newRoutineMax"),
+  renameRoutineForm: document.querySelector("#renameRoutineForm"),
+  renameRoutineSelect: document.querySelector("#renameRoutineSelect"),
+  renamedRoutineName: document.querySelector("#renamedRoutineName"),
+  editRoutineForm: document.querySelector("#editRoutineForm"),
+  editRoutineSelect: document.querySelector("#editRoutineSelect"),
+  editRoutineUnit: document.querySelector("#editRoutineUnit"),
+  editRoutineType: document.querySelector("#editRoutineType"),
+  editRoutineMin: document.querySelector("#editRoutineMin"),
+  editRoutineMax: document.querySelector("#editRoutineMax"),
+  schemaStatus: document.querySelector("#schemaStatus"),
   exportButton: document.querySelector("#exportButton"),
   importInput: document.querySelector("#importInput"),
   backupStatus: document.querySelector("#backupStatus"),
   routineTemplate: document.querySelector("#routineTemplate"),
   moonTemplate: document.querySelector("#moonTemplate"),
+  sliderRoutineTemplate: document.querySelector("#sliderRoutineTemplate"),
+  booleanRoutineTemplate: document.querySelector("#booleanRoutineTemplate"),
 };
 
 let selectedDate = parseDateKey(getTodayKey());
 let activeCategoryIndex = Number(readStorage(CATEGORY_KEY, "0"));
-let activeReportRange = "day";
+let activeReportMode = "table";
+let reportRangeDays = 30;
+let reportFilter = { categories: {}, routines: {} };
+let activeMenuView = "";
 let entries = loadEntries();
 
 function loadEntries() {
@@ -93,18 +132,97 @@ function writeStorage(key, value) {
   }
 }
 
+function cloneRoutine(routine) {
+  return {
+    ...routine,
+    options: Array.isArray(routine.options) ? [...routine.options] : [],
+  };
+}
+
+function loadSchema() {
+  try {
+    const stored = JSON.parse(readStorage(SCHEMA_KEY, "{}"));
+    return {
+      categories: Array.isArray(stored.categories) ? stored.categories : [],
+      routines: Array.isArray(stored.routines) ? stored.routines : [],
+      categoryRenames: stored.categoryRenames && typeof stored.categoryRenames === "object" ? stored.categoryRenames : {},
+      routineRenames: stored.routineRenames && typeof stored.routineRenames === "object" ? stored.routineRenames : {},
+      routineSettings:
+        stored.routineSettings && typeof stored.routineSettings === "object" ? stored.routineSettings : {},
+    };
+  } catch {
+    return { categories: [], routines: [], categoryRenames: {}, routineRenames: {}, routineSettings: {} };
+  }
+}
+
+function saveSchema() {
+  customSchema.categoryRenames ||= {};
+  customSchema.routineRenames ||= {};
+  customSchema.routineSettings ||= {};
+  writeStorage(SCHEMA_KEY, JSON.stringify(customSchema));
+}
+
+function rebuildSchema() {
+  customSchema.categoryRenames ||= {};
+  customSchema.routineRenames ||= {};
+  customSchema.routineSettings ||= {};
+  const customRoutines = customSchema.routines.map(cloneRoutine);
+  ROUTINES = [...DEFAULT_ROUTINES.map(cloneRoutine), ...customRoutines].map((routine) => {
+    const renamedCategory = customSchema.categoryRenames[routine.category];
+    const renamedRoutine = customSchema.routineRenames[routine.id];
+    const settings = customSchema.routineSettings[routine.id] || {};
+
+    return {
+      ...routine,
+      ...settings,
+      category: renamedCategory || routine.category,
+      name: renamedRoutine || routine.name,
+    };
+  });
+
+  const orderedCategories = CATEGORY_ORDER.filter((category) =>
+    ROUTINES.some((routine) => routine.category === (customSchema.categoryRenames[category] || category)),
+  ).map((category) => customSchema.categoryRenames[category] || category);
+  const customCategories = customSchema.categories.filter((category) => !orderedCategories.includes(category));
+  const routineCategories = ROUTINES
+    .map((routine) => routine.category)
+    .filter((category) => !orderedCategories.includes(category) && !customCategories.includes(category));
+
+  CATEGORIES = [...orderedCategories, ...customCategories, ...routineCategories];
+  TOTAL_ROUTINES = ROUTINES.length;
+}
+
+function createIdFromName(name) {
+  const normalized = name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+  return `${normalized || "rutina"}-${Date.now().toString(36)}`;
+}
+
+function setSchemaStatus(message) {
+  elements.schemaStatus.textContent = message;
+}
+
 function getBackupPayload() {
   return {
     app: "denni-rutiny",
     version: 2,
     exportedAt: new Date().toISOString(),
-    routines: ROUTINES.map(({ id, category, name, options, type }) => ({
+    routines: ROUTINES.map(({ id, category, name, options, type, unit, min, max }) => ({
       id,
       category,
       name,
       options,
       type: type || "select",
+      unit,
+      min,
+      max,
     })),
+    schema: customSchema,
     entries,
   };
 }
@@ -144,6 +262,25 @@ async function importBackup(file) {
     }
 
     entries = payload.entries;
+    if (payload.schema) {
+      customSchema = {
+        categories: Array.isArray(payload.schema.categories) ? payload.schema.categories : [],
+        routines: Array.isArray(payload.schema.routines) ? payload.schema.routines : [],
+        categoryRenames:
+          payload.schema.categoryRenames && typeof payload.schema.categoryRenames === "object"
+            ? payload.schema.categoryRenames
+            : {},
+        routineRenames:
+          payload.schema.routineRenames && typeof payload.schema.routineRenames === "object"
+            ? payload.schema.routineRenames
+            : {},
+        routineSettings:
+          payload.schema.routineSettings && typeof payload.schema.routineSettings === "object"
+            ? payload.schema.routineSettings
+            : {},
+      };
+      saveSchema();
+    }
     saveEntries();
     setBackupStatus("Záloha načtena.");
     render();
@@ -178,6 +315,11 @@ function shiftDate(date, offset) {
   const shifted = new Date(date);
   shifted.setDate(shifted.getDate() + offset);
   return shifted;
+}
+
+function clampDate(date) {
+  const startDate = parseDateKey(START_DATE_KEY);
+  return date < startDate ? startDate : date;
 }
 
 function formatLongDate(date) {
@@ -250,8 +392,8 @@ function moveToNextIncompleteCategory(dateKey) {
 }
 
 function selectDate(date) {
-  selectedDate = date;
-  activeCategoryIndex = getFirstIncompleteCategoryIndex(toDateKey(date));
+  selectedDate = clampDate(date);
+  activeCategoryIndex = getFirstIncompleteCategoryIndex(toDateKey(selectedDate));
   render();
 }
 
@@ -269,6 +411,8 @@ function renderDateControls() {
   const dateKey = toDateKey(selectedDate);
   elements.selectedDayLabel.textContent = formatLongDate(selectedDate);
   elements.dateInput.value = dateKey;
+  elements.dateInput.min = START_DATE_KEY;
+  elements.previousDayButton.disabled = dateKey <= START_DATE_KEY;
 }
 
 function renderOverdue() {
@@ -338,6 +482,16 @@ function renderRoutines() {
       return;
     }
 
+    if (routine.type === "slider") {
+      renderSliderRoutine(routine, dateKey);
+      return;
+    }
+
+    if (routine.type === "boolean") {
+      renderBooleanRoutine(routine, dateKey);
+      return;
+    }
+
     const item = elements.routineTemplate.content.firstElementChild.cloneNode(true);
     const value = getRoutineValue(dateKey, routine.id);
     const select = item.querySelector("select");
@@ -355,13 +509,65 @@ function renderRoutines() {
   });
 }
 
+function renderSliderRoutine(routine, dateKey) {
+  const item = elements.sliderRoutineTemplate.content.firstElementChild.cloneNode(true);
+  const value = getRoutineValue(dateKey, routine.id);
+  const range = item.querySelector("input");
+  const output = item.querySelector("output");
+  const min = Number(routine.min ?? 0);
+  const max = Number(routine.max ?? 10);
+  const currentValue = value === "" ? min : Number(value);
+
+  item.classList.toggle("is-filled", value !== "");
+  item.querySelector("h3").textContent = routine.name;
+  item.querySelector("p").textContent = `${min} až ${max}${routine.unit ? ` ${routine.unit}` : ""}`;
+  range.min = String(min);
+  range.max = String(max);
+  range.step = "1";
+  range.value = String(currentValue);
+  output.textContent = formatSliderValue(currentValue, routine.unit);
+
+  range.addEventListener("input", () => {
+    output.textContent = formatSliderValue(range.value, routine.unit);
+  });
+
+  range.addEventListener("change", () => {
+    setRoutineValue(dateKey, routine.id, range.value);
+  });
+
+  elements.routineList.append(item);
+}
+
+function formatSliderValue(value, unit) {
+  return `${value}${unit ? ` ${unit}` : ""}`;
+}
+
+function renderBooleanRoutine(routine, dateKey) {
+  const item = elements.booleanRoutineTemplate.content.firstElementChild.cloneNode(true);
+  const value = getRoutineValue(dateKey, routine.id);
+  const buttons = [...item.querySelectorAll("button")];
+
+  item.classList.toggle("is-filled", Boolean(value));
+  item.querySelector("h3").textContent = routine.name;
+  item.querySelector("p").textContent = value ? `Vybráno: ${value}` : "Vyber ano nebo ne.";
+
+  buttons.forEach((button) => {
+    button.classList.toggle("is-selected", button.dataset.value === value);
+    button.addEventListener("click", () => setRoutineValue(dateKey, routine.id, button.dataset.value));
+  });
+
+  elements.routineList.append(item);
+}
+
 function renderMoonRoutine(routine, dateKey) {
   const item = elements.moonTemplate.content.firstElementChild.cloneNode(true);
   const value = getRoutineValue(dateKey, routine.id);
   const description = item.querySelector("#moonDescription");
+  const picture = item.querySelector(".moon-picture");
 
   item.classList.toggle("is-filled", Boolean(value));
   description.textContent = value || "Doplní se automaticky z internetu.";
+  picture.innerHTML = createMoonSvg(dateKey, "routine");
 
   elements.routineList.append(item);
 
@@ -371,15 +577,72 @@ function renderMoonRoutine(routine, dateKey) {
 }
 
 function render() {
-  elements.bootWarning.classList.add("is-hidden");
+  rebuildSchema();
   activeCategoryIndex = Math.max(0, Math.min(activeCategoryIndex, CATEGORIES.length - 1));
   writeStorage(CATEGORY_KEY, String(activeCategoryIndex));
   renderDateControls();
-  renderOverdue();
-  renderCalendarStrip();
   renderCategoryHeader();
   renderRoutines();
   renderReport();
+  renderSchemaSettings();
+}
+
+function renderSchemaSettings() {
+  fillCategorySelect(elements.routineCategorySelect);
+  fillCategorySelect(elements.renameCategorySelect);
+  fillRoutineSelect(elements.renameRoutineSelect);
+  fillRoutineSelect(elements.editRoutineSelect);
+  fillRoutineEditor();
+}
+
+function fillCategorySelect(select) {
+  const selectedValue = select.value;
+  select.replaceChildren();
+
+  CATEGORIES.forEach((category) => {
+    select.append(new Option(category, category));
+  });
+
+  if (selectedValue && CATEGORIES.includes(selectedValue)) {
+    select.value = selectedValue;
+  }
+}
+
+function fillRoutineSelect(select) {
+  const selectedValue = select.value;
+  select.replaceChildren();
+
+  ROUTINES.forEach((routine) => {
+    select.append(new Option(`${routine.category} / ${routine.name}`, routine.id));
+  });
+
+  if (selectedValue && ROUTINES.some((routine) => routine.id === selectedValue)) {
+    select.value = selectedValue;
+  }
+}
+
+function fillRoutineEditor() {
+  const routine = ROUTINES.find((item) => item.id === elements.editRoutineSelect.value) || ROUTINES[0];
+  if (!routine) {
+    return;
+  }
+
+  elements.editRoutineSelect.value = routine.id;
+  elements.editRoutineUnit.value = routine.unit || "";
+  elements.editRoutineType.value = routine.type === "boolean" ? "boolean" : "slider";
+  elements.editRoutineMin.value = routine.min ?? 0;
+  elements.editRoutineMax.value = routine.max ?? 10;
+  updateTypeFieldVisibility();
+}
+
+function updateTypeFieldVisibility() {
+  const newRoutineIsBoolean = elements.newRoutineType.value === "boolean";
+  const editRoutineIsBoolean = elements.editRoutineType.value === "boolean";
+
+  elements.newRoutineUnit.closest(".compact-row").classList.toggle("is-hidden", newRoutineIsBoolean);
+  elements.newRoutineMin.closest(".compact-row").classList.toggle("is-hidden", newRoutineIsBoolean);
+  elements.editRoutineUnit.closest(".compact-row").classList.toggle("is-hidden", editRoutineIsBoolean);
+  elements.editRoutineMin.closest(".compact-row").classList.toggle("is-hidden", editRoutineIsBoolean);
 }
 
 function scrollToCurrentCategory() {
@@ -440,11 +703,7 @@ function describeMoonPhase(phase, illumination, source) {
 }
 
 function calculateMoonPhase(dateKey) {
-  const date = parseDateKey(dateKey);
-  const knownNewMoon = new Date(2000, 0, 6, 18, 14);
-  const lunarCycle = 29.530588853;
-  const daysSince = (date - knownNewMoon) / 86400000;
-  const age = ((daysSince % lunarCycle) + lunarCycle) % lunarCycle;
+  const age = getMoonAge(dateKey);
 
   if (age < 1.84566) return "New Moon";
   if (age < 5.53699) return "Waxing Crescent";
@@ -457,17 +716,242 @@ function calculateMoonPhase(dateKey) {
   return "New Moon";
 }
 
-function renderReport() {
-  [...elements.reportActions.querySelectorAll("button")].forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.range === activeReportRange);
-  });
+function getMoonAge(dateKey) {
+  const date = parseDateKey(dateKey);
+  const knownNewMoon = new Date(2000, 0, 6, 18, 14);
+  const lunarCycle = 29.530588853;
+  const daysSince = (date - knownNewMoon) / 86400000;
+  return ((daysSince % lunarCycle) + lunarCycle) % lunarCycle;
+}
 
-  if (activeReportRange === "day") {
-    renderDailyReport();
+function createMoonSvg(dateKey, suffix = "main") {
+  const cycle = 29.530588853;
+  const age = getMoonAge(dateKey);
+  const phase = age / cycle;
+  const illumination = (1 - Math.cos(2 * Math.PI * phase)) / 2;
+  const waxing = phase <= 0.5;
+  const radius = 22;
+  const litWidth = Math.max(1, Math.round(44 * illumination));
+  const litCenter = waxing ? 26 + (22 - litWidth / 2) : 26 - (22 - litWidth / 2);
+  const clipId = `moonClip-${dateKey.replaceAll("-", "")}-${suffix}`;
+
+  return `
+    <svg viewBox="0 0 52 52" role="img" aria-label="Fáze měsíce">
+      <defs>
+        <clipPath id="${clipId}">
+          <circle cx="26" cy="26" r="${radius}" />
+        </clipPath>
+      </defs>
+      <circle cx="26" cy="26" r="25" fill="#20211f" />
+      <circle cx="26" cy="26" r="${radius}" fill="#2d302d" />
+      <ellipse cx="${litCenter}" cy="26" rx="${litWidth / 2}" ry="${radius}" fill="#fff8df" clip-path="url(#${clipId})" />
+      <circle cx="26" cy="26" r="${radius}" fill="none" stroke="#fff8df" stroke-opacity="0.45" />
+    </svg>
+  `;
+}
+
+function createMiniMoonSvg(dateKey) {
+  return `<span class="report-moon">${createMoonSvg(dateKey, "report")}</span>`;
+}
+
+function formatReportCell(dateKey, routine) {
+  if (routine.id === "faze-mesice") {
+    return createMiniMoonSvg(dateKey);
+  }
+
+  return getRoutineValue(dateKey, routine.id) || "";
+}
+
+function renderReport() {
+  elements.reportRangeLabel.textContent = `${reportRangeDays} dní`;
+  elements.reportRangeInput.value = String(reportRangeDays);
+  [...elements.reportModeControl.querySelectorAll("button")].forEach((button) => {
+    button.classList.toggle("is-active", button.dataset.mode === activeReportMode);
+  });
+  renderReportFilters();
+
+  const dateKeys = getDateKeysForRange(selectedDate, reportRangeDays);
+  const selectedRoutines = getSelectedReportRoutines();
+
+  if (activeReportMode === "chart") {
+    renderReportChart(dateKeys, selectedRoutines);
     return;
   }
 
-  renderRangeReport(Number(activeReportRange));
+  renderReportTable(dateKeys, selectedRoutines);
+}
+
+function renderReportFilters() {
+  const fragment = document.createDocumentFragment();
+
+  CATEGORIES.forEach((category) => {
+    const routines = ROUTINES.filter((routine) => routine.category === category);
+    const group = document.createElement("section");
+    const categoryChecked = reportFilter.categories[category] !== false;
+    group.className = "filter-group";
+
+    const categoryLabel = document.createElement("label");
+    categoryLabel.innerHTML = `<input type="checkbox" data-filter-category="${category}" ${categoryChecked ? "checked" : ""} /> <strong>${category}</strong>`;
+    group.append(categoryLabel);
+
+    routines.forEach((routine) => {
+      const routineChecked = reportFilter.routines[routine.id] !== false;
+      const label = document.createElement("label");
+      label.innerHTML = `<input type="checkbox" data-filter-routine="${routine.id}" ${routineChecked ? "checked" : ""} /> ${routine.name}`;
+      group.append(label);
+    });
+
+    fragment.append(group);
+  });
+
+  elements.reportFilterContent.replaceChildren(fragment);
+}
+
+function getSelectedReportRoutines() {
+  return ROUTINES.filter((routine) => {
+    const categoryEnabled = reportFilter.categories[routine.category] !== false;
+    const routineEnabled = reportFilter.routines[routine.id] !== false;
+    return categoryEnabled && routineEnabled;
+  });
+}
+
+function renderReportTable(dateKeys, routines) {
+  const wrapper = document.createElement("div");
+  const table = document.createElement("table");
+  wrapper.className = "report-table-wrap";
+  table.className = "report-table";
+
+  table.innerHTML = `
+    <thead>
+      <tr>
+        <th>Den</th>
+        ${routines.map((routine) => `<th>${routine.name}</th>`).join("")}
+      </tr>
+    </thead>
+    <tbody>
+      ${dateKeys
+        .map(
+          (dateKey) => `
+            <tr>
+              <td>${formatShortDate(parseDateKey(dateKey))}</td>
+              ${routines.map((routine) => `<td>${formatReportCell(dateKey, routine)}</td>`).join("")}
+            </tr>
+          `,
+        )
+        .join("")}
+    </tbody>
+  `;
+
+  wrapper.append(table);
+  elements.reportContent.replaceChildren(wrapper);
+}
+
+function renderReportChart(dateKeys, routines) {
+  const panel = document.createElement("div");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const legend = document.createElement("div");
+  const series = routines
+    .map((routine, index) => createChartSeries(routine, dateKeys, index))
+    .filter((item) => item.points.length > 0)
+    .slice(0, 8);
+  series.push(createMoonChartSeries(dateKeys, series.length));
+  const allValues = series.flatMap((item) => item.points.map((point) => point.value));
+  const scale = {
+    min: allValues.length ? Math.min(...allValues) : 0,
+    max: allValues.length ? Math.max(...allValues) : 1,
+  };
+
+  panel.className = "chart-panel";
+  svg.classList.add("line-chart");
+  svg.setAttribute("viewBox", "0 0 360 260");
+  legend.className = "chart-legend";
+
+  drawChartAxes(svg);
+  series.forEach((item) => drawChartSeries(svg, item, dateKeys, scale));
+  legend.innerHTML = series
+    .map((item) => `<span><i style="background:${item.color}"></i>${item.routine.name}</span>`)
+    .join("");
+
+  panel.append(svg, legend);
+  elements.reportContent.replaceChildren(panel);
+}
+
+function createChartSeries(routine, dateKeys, index) {
+  const colors = ["#28796e", "#c9902d", "#7b61ff", "#d45b7a", "#2f80ed", "#8a6a41", "#0f9f6e", "#a855f7"];
+  const points = dateKeys
+    .map((dateKey, dayIndex) => ({
+      dayIndex,
+      value: normalizeReportValue(getRoutineValue(dateKey, routine.id), routine),
+    }))
+    .filter((point) => Number.isFinite(point.value));
+
+  return { routine, points, color: colors[index % colors.length] };
+}
+
+function createMoonChartSeries(dateKeys, index) {
+  const colors = ["#28796e", "#c9902d", "#7b61ff", "#d45b7a", "#2f80ed", "#8a6a41", "#0f9f6e", "#a855f7", "#111827"];
+  const points = dateKeys.map((dateKey, dayIndex) => ({
+    dayIndex,
+    value: getMoonIllumination(dateKey),
+  }));
+
+  return {
+    routine: { name: "fáze měsíce" },
+    points,
+    color: colors[index % colors.length],
+  };
+}
+
+function getMoonIllumination(dateKey) {
+  const cycle = 29.530588853;
+  const phase = getMoonAge(dateKey) / cycle;
+  return (1 - Math.cos(2 * Math.PI * phase)) / 2;
+}
+
+function normalizeReportValue(value, routine) {
+  if (value === "") {
+    return Number.NaN;
+  }
+
+  if (routine.type === "boolean") {
+    return value === "ano" ? 1 : 0;
+  }
+
+  const numeric = Number(String(value).replace(",", ".").replace(/[^\d.-]/g, ""));
+  return Number.isFinite(numeric) ? numeric : Number.NaN;
+}
+
+function drawChartAxes(svg) {
+  svg.innerHTML = `
+    <line x1="34" y1="18" x2="34" y2="224" stroke="#ddd5c7" stroke-width="1" />
+    <line x1="34" y1="224" x2="344" y2="224" stroke="#ddd5c7" stroke-width="1" />
+    <text x="8" y="24" font-size="10" fill="#6f6a61">hodnota</text>
+    <text x="304" y="246" font-size="10" fill="#6f6a61">dny</text>
+  `;
+}
+
+function drawChartSeries(svg, series, dateKeys, scale) {
+  const spread = scale.max - scale.min || 1;
+  const width = 310;
+  const height = 196;
+  const startX = 34;
+  const startY = 224;
+  const denominator = Math.max(dateKeys.length - 1, 1);
+  const d = series.points
+    .map((point, index) => {
+      const x = startX + (point.dayIndex / denominator) * width;
+      const y = startY - ((point.value - scale.min) / spread) * height;
+      return `${index === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(" ");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", d);
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", series.color);
+  path.setAttribute("stroke-width", "2.5");
+  path.setAttribute("stroke-linecap", "round");
+  path.setAttribute("stroke-linejoin", "round");
+  svg.append(path);
 }
 
 function renderDailyReport() {
@@ -526,7 +1010,7 @@ function getDateKeysForRange(endDate, days) {
   return Array.from({ length: days }, (_, index) => {
     const offset = index - days + 1;
     return toDateKey(shiftDate(endDate, offset));
-  });
+  }).filter((dateKey) => dateKey >= START_DATE_KEY);
 }
 
 function createCompletionChart(dateKeys) {
@@ -615,10 +1099,6 @@ function formatShortDate(date) {
   }).format(date);
 }
 
-elements.todayButton.addEventListener("click", () => {
-  selectDate(parseDateKey(getTodayKey()));
-});
-
 elements.previousDayButton.addEventListener("click", () => {
   selectDate(shiftDate(selectedDate, -1));
 });
@@ -643,16 +1123,187 @@ elements.inlineNextCategoryButton.addEventListener("click", () => {
   scrollToCurrentCategory();
 });
 
-elements.startFillingButton.addEventListener("click", scrollToCurrentCategory);
-
-elements.reportActions.addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-range]");
+elements.reportModeControl.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-mode]");
   if (!button) {
     return;
   }
 
-  activeReportRange = button.dataset.range;
+  activeReportMode = button.dataset.mode;
   renderReport();
+});
+
+elements.reportRangeInput.addEventListener("input", () => {
+  reportRangeDays = Number(elements.reportRangeInput.value);
+  renderReport();
+});
+
+elements.reportFilterButton.addEventListener("click", () => {
+  elements.reportFilterPanel.open = !elements.reportFilterPanel.open;
+  elements.reportFilterButton.classList.toggle("is-active", elements.reportFilterPanel.open);
+});
+
+elements.reportFilterContent.addEventListener("change", (event) => {
+  const category = event.target.dataset.filterCategory;
+  const routineId = event.target.dataset.filterRoutine;
+
+  if (category) {
+    reportFilter.categories[category] = event.target.checked;
+    ROUTINES.filter((routine) => routine.category === category).forEach((routine) => {
+      reportFilter.routines[routine.id] = event.target.checked;
+    });
+  }
+
+  if (routineId) {
+    reportFilter.routines[routineId] = event.target.checked;
+  }
+
+  renderReport();
+});
+
+elements.categoryForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const category = elements.newCategoryName.value.trim();
+  if (!category) {
+    return;
+  }
+
+  if (!customSchema.categories.includes(category) && !CATEGORIES.includes(category)) {
+    customSchema.categories.push(category);
+    saveSchema();
+    setSchemaStatus(`Kategorie "${category}" přidána.`);
+  } else {
+    setSchemaStatus(`Kategorie "${category}" už existuje.`);
+  }
+
+  elements.categoryForm.reset();
+  render();
+});
+
+elements.renameCategoryForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const oldCategory = elements.renameCategorySelect.value;
+  const newCategory = elements.renamedCategoryName.value.trim();
+
+  if (!oldCategory || !newCategory) {
+    return;
+  }
+
+  if (CATEGORIES.includes(newCategory) && oldCategory !== newCategory) {
+    setSchemaStatus(`Kategorie "${newCategory}" už existuje.`);
+    return;
+  }
+
+  const originalCategory = Object.entries(customSchema.categoryRenames).find(
+    ([, renamedCategory]) => renamedCategory === oldCategory,
+  )?.[0] || oldCategory;
+
+  customSchema.categoryRenames[originalCategory] = newCategory;
+  customSchema.categories = customSchema.categories.map((category) =>
+    category === oldCategory ? newCategory : category,
+  );
+  customSchema.routines = customSchema.routines.map((routine) => ({
+    ...routine,
+    category: routine.category === oldCategory ? newCategory : routine.category,
+  }));
+
+  saveSchema();
+  setSchemaStatus(`Kategorie přejmenována na "${newCategory}".`);
+  elements.renameCategoryForm.reset();
+  render();
+});
+
+elements.routineSchemaForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const category = elements.routineCategorySelect.value;
+  const name = elements.newRoutineName.value.trim();
+  const unit = elements.newRoutineUnit.value.trim();
+  const type = elements.newRoutineType.value;
+  const min = Number(elements.newRoutineMin.value);
+  const max = Number(elements.newRoutineMax.value);
+
+  if (!category || !name || (type === "slider" && (!Number.isFinite(min) || !Number.isFinite(max) || min >= max))) {
+    setSchemaStatus("Vyplň kategorii, název rutiny a platný rozsah od-do.");
+    return;
+  }
+
+  customSchema.routines.push({
+    id: createIdFromName(name),
+    category,
+    name,
+    type,
+    unit: type === "slider" ? unit : "",
+    min: type === "slider" ? min : undefined,
+    max: type === "slider" ? max : undefined,
+    options: [],
+  });
+  saveSchema();
+  setSchemaStatus(`Rutina "${name}" přidána.`);
+  elements.routineSchemaForm.reset();
+  render();
+});
+
+elements.renameRoutineForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const routineId = elements.renameRoutineSelect.value;
+  const newName = elements.renamedRoutineName.value.trim();
+
+  if (!routineId || !newName) {
+    return;
+  }
+
+  const customRoutine = customSchema.routines.find((routine) => routine.id === routineId);
+  if (customRoutine) {
+    customRoutine.name = newName;
+  } else {
+    customSchema.routineRenames[routineId] = newName;
+  }
+
+  saveSchema();
+  setSchemaStatus(`Rutina přejmenována na "${newName}".`);
+  elements.renameRoutineForm.reset();
+  render();
+});
+
+elements.editRoutineSelect.addEventListener("change", fillRoutineEditor);
+elements.newRoutineType.addEventListener("change", updateTypeFieldVisibility);
+elements.editRoutineType.addEventListener("change", updateTypeFieldVisibility);
+
+elements.editRoutineForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const routineId = elements.editRoutineSelect.value;
+  const type = elements.editRoutineType.value;
+  const min = Number(elements.editRoutineMin.value);
+  const max = Number(elements.editRoutineMax.value);
+
+  if (!routineId || (type === "slider" && (!Number.isFinite(min) || !Number.isFinite(max) || min >= max))) {
+    setSchemaStatus("Zadej platný interval od-do.");
+    return;
+  }
+
+  const settings = {
+    type,
+    unit: type === "slider" ? elements.editRoutineUnit.value.trim() : "",
+    min: type === "slider" ? min : undefined,
+    max: type === "slider" ? max : undefined,
+    options: [],
+  };
+  const customRoutine = customSchema.routines.find((routine) => routine.id === routineId);
+
+  if (customRoutine) {
+    Object.assign(customRoutine, settings);
+  } else {
+    customSchema.routineSettings[routineId] = settings;
+  }
+
+  saveSchema();
+  setSchemaStatus("Volba rutiny upravena.");
+  render();
 });
 
 elements.exportButton.addEventListener("click", exportBackup);
@@ -660,6 +1311,35 @@ elements.exportButton.addEventListener("click", exportBackup);
 elements.importInput.addEventListener("change", () => {
   importBackup(elements.importInput.files[0]);
 });
+
+elements.menuButton.addEventListener("click", openMenu);
+elements.closeMenuButton.addEventListener("click", closeMenu);
+elements.reportsMenuButton.addEventListener("click", () => setMenuView("reports"));
+elements.settingsMenuButton.addEventListener("click", () => setMenuView("settings"));
+document.querySelectorAll(".back-menu-button").forEach((button) => {
+  button.addEventListener("click", () => setMenuView(""));
+});
+
+function openMenu() {
+  elements.menuPanel.classList.remove("is-hidden");
+  elements.menuButton.setAttribute("aria-expanded", "true");
+  setMenuView("");
+}
+
+function closeMenu() {
+  elements.menuPanel.classList.add("is-hidden");
+  elements.menuButton.setAttribute("aria-expanded", "false");
+  setMenuView("");
+}
+
+function setMenuView(view) {
+  activeMenuView = view;
+  elements.menuChoice.classList.toggle("is-hidden", Boolean(view));
+  elements.reportsMenuSection.classList.toggle("is-hidden", view !== "reports");
+  elements.settingsMenuSection.classList.toggle("is-hidden", view !== "settings");
+  elements.reportsMenuButton.classList.toggle("is-active", view === "reports");
+  elements.settingsMenuButton.classList.toggle("is-active", view === "settings");
+}
 
 render();
 
